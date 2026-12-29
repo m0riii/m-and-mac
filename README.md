@@ -83,6 +83,8 @@
 
 1. از بخش [Releases](../../releases) فایل `.dmg` مربوط به Apple Silicon را دانلود کنید.
 2. فایل `.dmg` را باز کنید و **m&mac** را به پوشهٔ **Applications** بکشید.
+3. روی آیکون برنامه در **Applications** راست‌کلیک کنید و **Open** را بزنید.
+4. اگر هشدار امنیتی آمد، دوباره **Open** را تأیید کنید. اگر دکمه‌ای نبود، به **System Settings → Privacy & Security** بروید و **Open Anyway** را بزنید؛ برنامه پس از اولین تلاش برای باز شدن، آنجا نمایش داده می‌شود و نیازی به دستور ترمینال نیست.
 
 > **مهم — Gatekeeper (نسخهٔ بدون امضای تجاری):**
 > این نسخه با Developer ID امضا و notarize نشده است. در اولین اجرا macOS ممکن است پیام
@@ -209,6 +211,8 @@ scripts/make_icon.py  تولید آیکون‌های PNG/ICNS/ICO به‌صور�
 
 1. Download the Apple Silicon `.dmg` from [Releases](../../releases).
 2. Open the `.dmg` and drag **m&mac** into **Applications**.
+3. Right-click the app icon in **Applications** and choose **Open**.
+4. If a security warning appears, confirm **Open** again. If there is no button, go to **System Settings → Privacy & Security** and click **Open Anyway**; the app appears there after the first launch attempt, and no Terminal command is needed.
 
 > **Important — Gatekeeper (unsigned build):**
 > This build is not signed with a Developer ID and is not notarized. On first launch macOS
