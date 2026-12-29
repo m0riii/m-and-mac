@@ -2,124 +2,121 @@ name: Release macOS dmg
 
 on:
   push:
-      branches:
-            - main
-                tags:
-                  - "v*"
-                    workflow_dispatch:
-                        inputs:
-                              tag:
-                                      description: "Release tag to create/update (e.g. v1.0.0)"
-                                              required: true
-                                                      default: "v1.0.0"
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create/update (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
 
-                                                      permissions:
-                                                         contents: write
+permissions:
+  contents: write
 
-                                                         concurrency:
-                                                           group: release-${{ github.ref_name }}
-                                                             cancel-in-progress: false
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
-                                                           jobs:
-                                                             test-and-build:
-                                                                 name: Test + build Apple Silicon dmg
-                                                                     runs-on: macos-14
-                                                                     steps:
-                                                                       - name: Checkout
-                                                                                 uses: actions/checkout@v4
+jobs:
+  test-and-build:
+    name: Test + build Apple Silicon dmg
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-                                                                               - name: Setup Rust stable (aarch64-apple-darwin)
-                                                                                 uses: dtolnay/rust-toolchain@stable
-                                                                                 with:
-                                                                                   targets: aarch64-apple-darwin
+      - name: Setup Rust stable (aarch64-apple-darwin)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
 
-                                                                                         - name: Rust cache
-                                                                                           uses: Swatinem/rust-cache@v2
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
 
-                                                                                         - name: Run Rust unit tests
-                                                                                           run: cargo test --workspace
+      - name: Run Rust unit tests
+        run: cargo test --workspace
 
-                                                                                         - name: Setup Node 20
-                                                                                           uses: actions/setup-node@v4
-                                                                                           with:
-                                                                                             node-version: "20"
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
-                                                                                                   - name: Install Tauri CLI
-                                                                                                             run: npm install --no-audit --no-fund
+      - name: Install Tauri CLI
+        run: npm install --no-audit --no-fund
 
-                                                                                                   - name: Build m&mac (macOS Apple Silicon dmg)
-                                                                                                             run: npx tauri build --target aarch64-apple-darwin      - name: Locate dmg and checksum
-                                                                                                                          id: dmg
-                                                                                                                          run: |
-                                                                                   set -euo pipefail
-                                                                       DMG="$(find target src-tauri/target -type f -name '*.dmg' -path '*bundle/dmg/*' 2>/dev/null | head -n 1 || true)"
-                                                                                 if [ -z "$DMG" ]; then
-                                                                                   echo "No dmg found. Listing target dirs:"
-                                                                                   ls -la target src-tauri/target 2>/dev/null || true
-                                                                                   find . -maxdepth 5 -type d -name dmg 2>/dev/null || true
-                                                                                   exit 1
-                                                                                 fi
-                                                                                 echo "path=$DMG" >> "$GITHUB_OUTPUT"
-                                                                                 ls -lh "$DMG"
-                                                                                 shasum -a 256 "$DMG" | tee SHA256SUMS.txt
+      - name: Build m&mac (macOS Apple Silicon dmg)
+        run: npx tauri build --target aarch64-apple-darwin
 
-                                                                             - name: Upload workflow artifact
-                                                               uses: actions/upload-artifact@v4
-                                                                       with:
-                                                                         name: m-and-mac-macos-aarch64-dmg
-                                                                                   path: |
-                                                                                       ${{ steps.dmg.outputs.path }}
-                                                                                                   SHA256SUMS.txt
-                                                                                                 if-no-files-found: error
+      - name: Locate dmg and checksum
+        id: dmg
+        run: |
+          set -euo pipefail
+          DMG="$(find target src-tauri/target -type f -name '*.dmg' -path '*bundle/dmg/*' 2>/dev/null | head -n 1 || true)"
+          if [ -z "$DMG" ]; then
+            echo "No dmg found. Listing target dirs:"
+            ls -la target src-tauri/target 2>/dev/null || true
+            find . -maxdepth 5 -type d -name dmg 2>/dev/null || true
+            exit 1
+          fi
+          echo "path=$DMG" >> "$GITHUB_OUTPUT"
+          ls -lh "$DMG"
+          shasum -a 256 "$DMG" | tee SHA256SUMS.txt
 
-                                                                                             - name: Resolve release tag
-                                                                                               id: rel
-                                                                                               run: |
-                                                                                                 set -euo pipefail
-                                                                                                 if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                                                                                                   TAG="${{ github.event.inputs.tag }}"
-                                                                                                 else
-                                                                                                   TAG="${GITHUB_REF_NAME}"
-                                                                                                 fi
-                                                                                                 echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-                                                                                                 echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m-and-mac-macos-aarch64-dmg
+          path: |
+            ${{ steps.dmg.outputs.path }}
+            SHA256SUMS.txt
+          if-no-files-found: error
 
-                                                                                             - name: Create GitHub Release and attach dmg
-                                                                                               if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
-                                                                                               uses: softprops/action-gh-release@v2
-                                                                                               with:
-                                                                                                 tag_name: ${{ steps.rel.outputs.tag }}
-                                                                                                 name: "m&mac v${{ steps.rel.outputs.version }}"
-                                                                                                 body: |
-                                                                                                   ## m&mac v${{ steps.rel.outputs.version }} — macOS (Apple Silicon)
+      - name: Resolve release tag
+        id: rel
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-                                                                                                   A clean, transparent, ultra-safe disk cleaner for macOS.
+      - name: Create GitHub Release and attach dmg
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: "m&mac v${{ steps.rel.outputs.version }}"
+          body: |
+            ## m&mac v${{ steps.rel.outputs.version }} — macOS (Apple Silicon)
 
-                                                                                                   ### Highlights
-                                                                                                   - Browser cache scan (Edge, Firefox, Chrome, Safari) — cache-only, skipped while the browser is open
-                                                                                                   - Possible leftovers ("Review", unchecked by default) with plain explanations
-                                                                                                   - Duplicate finder: Size → Partial BLAKE3 → Full BLAKE3 → byte-for-byte compare, one survivor kept per group
-                                                                                                   - Native macOS Trash API (`NSFileManager.trashItemAtURL`) — no permanent deletion, no `sudo`, no `rm -rf`
-                                                                                                   - Revalidation (`symlink_metadata`, `st_dev`/`st_ino`) right before every move + local recovery journal
-                                                                                                   - Parallels VMs and personal files are reminder/review-only
-                                                                                                   - Bilingual FA / EN, ice-blue light + emerald-black dark themes, fully offline
+            A clean, transparent, ultra-safe disk cleaner for macOS.
 
-                                                                                                   ### Install (first launch / Gatekeeper)
-                                                                                                   This build is unsigned and not notarized. Open the `.dmg` and drag **m&mac** to **Applications**, then:
+            ### Highlights
+            - Browser cache scan (Edge, Firefox, Chrome, Safari) — cache-only, skipped while the browser is open
+            - Possible leftovers ("Review", unchecked by default) with plain explanations
+            - Duplicate finder: Size → Partial BLAKE3 → Full BLAKE3 → byte-for-byte compare, one survivor kept per group
+            - Native macOS Trash API (`NSFileManager.trashItemAtURL`) — no permanent deletion, no `sudo`, no `rm -rf`
+            - Revalidation (`symlink_metadata`, `st_dev`/`st_ino`) right before every move + local recovery journal
+            - Parallels VMs and personal files are reminder/review-only
+            - Bilingual FA / EN, ice-blue light + emerald-black dark themes, fully offline
 
-                                                                                                   1. Right-click (Control-click) **m&mac** in Applications → **Open**.
-                                                                                                   2. Click **Open Anyway** in the warning dialog (or use **System Settings → Privacy & Security → Open Anyway**).
+            ### Install (first launch / Gatekeeper)
+            This build is unsigned and not notarized. Open the `.dmg` and drag **m&mac** to **Applications**, then:
 
-                                                                                                   Do not remove the quarantine attribute with `xattr`. See the README for details and permissions notes.
+            1. Right-click (Control-click) **m&mac** in Applications → **Open**.
+            2. Click **Open Anyway** in the warning dialog (or use **System Settings → Privacy & Security → Open Anyway**).
 
-                                                                                                   **Asset:** Apple Silicon (`aarch64-apple-darwin`) `.dmg` + `SHA256SUMS.txt`.
-                                                                                                 files: |
-                                                                                                   ${{ steps.dmg.outputs.path }}
-                                                                                                   SHA256SUMS.txt
-                                                                                                 overwrite_files: true
-                                                                                                 fail_on_unmatched_files: true
-                                                                                       
+            Do not remove the quarantine attribute with `xattr`. See the README for details and permissions notes.
 
-                                                                                       
-                                                                                                     
-                                                                                                     
+            **Asset:** Apple Silicon (`aarch64-apple-darwin`) `.dmg` + `SHA256SUMS.txt`.
+          files: |
+            ${{ steps.dmg.outputs.path }}
+            SHA256SUMS.txt
+          overwrite_files: true
+          fail_on_unmatched_files: true
