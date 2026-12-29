@@ -1,0 +1,16 @@
+{
+  "name": "m-and-mac",
+  "private": true,
+  "version": "1.0.0",
+  "description": "m&mac — a clean, transparent, ultra-safe macOS disk cleaner (Tauri v2 + Rust)",
+  "type": "module",
+  "scripts": {
+    "test": "cargo test --workspace",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

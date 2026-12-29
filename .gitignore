@@ -1,0 +1,19 @@
+# Rust
+/target/
+/src-tauri/target/
+**/*.rs.bk
+
+# Tauri generated
+/src-tauri/gen/
+
+# Node
+/node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local temp
+*.tmp
+*.log

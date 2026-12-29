@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>m&amp;mac</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle SVG refraction filter for the liquid-glass light streaks -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="liquid-refract" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Calm ambient living glass background -->
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-blob a1"></span>
+    <span class="ambient-blob a2"></span>
+    <span class="ambient-blob a3"></span>
+    <span class="ambient-sheen"></span>
+  </div>
+
+  <div class="window-shell" id="windowShell">
+    <div class="refract-layer" aria-hidden="true"></div>
+    <div class="specular-rim" aria-hidden="true"></div>
+
+    <header class="titlebar" dir="ltr" data-tauri-drag-region>
+      <div class="traffic-lights" aria-hidden="true">
+        <span class="tl tl-red"></span>
+        <span class="tl tl-yellow"></span>
+        <span class="tl tl-green"></span>
+      </div>
+      <div class="brand" data-tauri-drag-region>
+        <img class="brand-icon" src="assets/app-icon.png" alt="" draggable="false" data-tauri-drag-region />
+        <div class="wordmark" id="wordmark" aria-label="m&amp;mac" data-tauri-drag-region>
+          <span class="wm-char wm-m1">m</span>
+          <span class="wm-char wm-amp">&amp;</span>
+          <span class="wm-char wm-m2">m</span>
+          <span class="wm-char wm-a">a</span>
+          <span class="wm-char wm-c">c</span>
+          <span class="wm-sheen" aria-hidden="true"></span>
+        </div>
+        <span class="brand-badge" data-tauri-drag-region>v1.0.0</span>
+      </div>
+
+      <div class="header-controls">
+        <div class="seg lang-toggle" id="langToggle" role="group" aria-label="Language">
+          <button type="button" class="seg-btn active" data-lang="fa" aria-pressed="true">FA</button>
+          <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+          <span class="seg-thumb" aria-hidden="true"></span>
+        </div>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Theme" data-i18n-aria="theme.toggle">
+          <span class="theme-ic sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>
+          </span>
+          <span class="theme-ic moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg>
+          </span>
+          <span class="theme-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="rail" id="rail" aria-label="Navigation">
+        <span class="rail-indicator" id="railIndicator" aria-hidden="true"></span>
+        <button type="button" class="rail-item active" data-view="smart">
+          <span class="rail-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </span>
+          <span class="rail-label" data-i18n="rail.smart">اسکن هوشمند</span>
+        </button>
+        <button type="button" class="rail-item" data-view="caches">
+          <span class="rail-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 7.2 12 3l8 4.2-8 4.2z"/><path d="M4 12l8 4.2 8-4.2"/><path d="M4 16.8 12 21l8-4.2"/></svg>
+          </span>
+          <span class="rail-label" data-i18n="rail.caches">کش‌ها</span>
+        </button>
+        <button type="button" class="rail-item" data-view="leftovers">
+          <span class="rail-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l2 2.1h6.8a2 2 0 0 1 2 2v7.9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+          </span>
+          <span class="rail-label" data-i18n="rail.leftovers">باقی‌مونده‌ها</span>
+        </button>
+        <button type="button" class="rail-item" data-view="duplicates">
+          <span class="rail-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V5.7a1.2 1.2 0 0 0-1.2-1.2H5.7a1.2 1.2 0 0 0-1.2 1.2v8.6a1.2 1.2 0 0 0 1.2 1.2H8.5"/></svg>
+          </span>
+          <span class="rail-label" data-i18n="rail.duplicates">تکراری‌ها</span>
+        </button>
+        <button type="button" class="rail-item" data-view="protected">
+          <span class="rail-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3.2 19.5 6v6c0 4.6-3.2 7.6-7.5 8.8C7.7 19.6 4.5 16.6 4.5 12V6z"/><path d="M9 12.2l2.2 2.2 4-4.4"/></svg>
+          </span>
+          <span class="rail-label" data-i18n="rail.protected">محافظت‌شده</span>
+        </button>
+      </nav>
+
+      <main class="content">
+        <div class="top-row">
+          <div class="category-tabs" id="categoryTabs" role="tablist">
+            <span class="cat-thumb" id="catThumb" aria-hidden="true"></span>
+            <button type="button" class="cat-tab active" data-tab="caches" role="tab" aria-selected="true">
+              <span class="cat-name" data-i18n="tab.caches">کش‌ها</span>
+              <span class="cat-size odometer" id="catCachesSize">0.0 GB</span>
+            </button>
+            <button type="button" class="cat-tab" data-tab="leftovers" role="tab" aria-selected="false">
+              <span class="cat-name" data-i18n="tab.leftovers">نصاب‌ها و باقی‌مونده‌ها</span>
+              <span class="cat-size odometer" id="catLeftoversSize">0.0 GB</span>
+            </button>
+            <button type="button" class="cat-tab" data-tab="duplicates" role="tab" aria-selected="false">
+              <span class="cat-name" data-i18n="tab.duplicates">تکراری‌ها</span>
+              <span class="cat-size odometer" id="catDuplicatesSize">0.0 GB</span>
+            </button>
+          </div>
+          <div class="scan-status" id="scanStatus">
+            <span class="scan-dot" aria-hidden="true"></span>
+            <span id="scanStatusText" data-i18n="scan.statusScanning">در حال اسکن ایمن…</span>
+            <button type="button" class="icon-btn" id="rescanBtn" aria-label="Rescan" data-i18n-aria="scan.rescan">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 0-2.3 5.7"/><path d="M20 5v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="notices" id="notices" role="status" aria-live="polite"></div>
+
+        <div class="workspace">
+          <section class="cards-column" id="cardsColumn">
+            <div class="cards" id="cards"></div>
+            <div class="locked-section" id="lockedSection"></div>
+          </section>
+
+          <aside class="orb-column">
+            <div class="orb-wrap">
+              <canvas id="orbCanvas" width="680" height="680" aria-hidden="true"></canvas>
+              <div class="orb-center">
+                <div class="orb-value">
+                  <span class="odometer orb-odometer" id="orbNumber">0.0</span>
+                  <span class="orb-unit" id="orbUnit">GB</span>
+                </div>
+                <div class="orb-caption" data-i18n="orb.caption">فضای آزادشدنی امن</div>
+              </div>
+            </div>
+            <div class="disk-info">
+              <div class="disk-line">
+                <span id="diskFree">—</span>
+                <span data-i18n="disk.freeOf">آزاد از</span>
+                <span id="diskTotal">—</span>
+              </div>
+              <div class="disk-bar"><span class="disk-fill" id="diskFill"></span></div>
+              <div class="disk-sub" id="diskSub"></div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <footer class="bottom-bar" dir="ltr">
+      <button type="button" class="primary-action" id="cleanAllBtn" disabled>
+        <span class="btn-ic btn-ic-idle" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.9L18.8 9.8l-4.9 1.9L12 16.6l-1.9-4.9L5.2 9.8l4.9-1.9z"/><path d="M18.5 15.2l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/></svg>
+        </span>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-ic btn-ic-done" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.3"/></svg>
+        </span>
+        <span class="btn-label" id="cleanAllLabel">پاک‌سازی با یک کلیک (0.0 GB)</span>
+      </button>
+      <div class="safety-note" data-i18n="footer.safeNote">ارسال امن به Trash — کاملاً قابل بازگشت</div>
+      <button type="button" class="ghost-btn trash-btn" id="emptyTrashBtn">
+        <span class="btn-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.2 7V4.2h5.6V7"/><path d="M6.8 7l.9 12.8h8.6L17.2 7"/></svg>
+        </span>
+        <span data-i18n="footer.emptyTrash">خالی‌کردن Trash…</span>
+      </button>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
