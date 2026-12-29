@@ -9,6 +9,7 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const ICON_PATHS = {
+  layers: ['M4 7.2 12 3l8 4.2-8 4.2z','M4 12l8 4.2 8-4.2','M4 16.8 12 21l8-4.2'],
   copy: ['M9 9h10v10H9z', 'M5 15V5h10'],
   check: ['M5 12.5l4.4 4.4L19 7.3'],
   hand: [
@@ -36,11 +37,11 @@ const ICON_PATHS = {
 const STR = {
   fa: {
     'rail.smart': 'اسکن هوشمند',
-    'rail.caches': 'کش‌ها',
+    'rail.caches': 'فایل‌های موقتی (Cache)',
     'rail.leftovers': 'باقی‌مونده‌ها',
     'rail.duplicates': 'تکراری‌ها',
     'rail.protected': 'محافظت‌شده',
-    'tab.caches': 'کش‌ها',
+    'tab.caches': 'فایل‌های موقتی (Cache)',
     'tab.leftovers': 'نصاب‌ها و باقی‌مونده‌ها',
     'tab.duplicates': 'تکراری‌ها',
     'orb.caption': 'فضای آزادشدنی امن',
@@ -53,6 +54,14 @@ const STR = {
     'theme.toLight': 'رفتن به تم روشن',
     'scan.statusScanning': 'در حال اسکن ایمن…',
     'scan.statusReady': 'اسکن کامل شد',
+    'scan.statusWaiting': 'آمادهٔ اسکن',
+    'scan.promptTitle': 'اول اسکن کنیم',
+    'scan.promptDesc': 'هنوز چیزی انتخاب نشده است. اسکن را شروع کنید تا برنامه ببیند چه چیزی واقعاً لازم است انجام شود؛ بعد خودتان انتخاب می‌کنید.',
+    'scan.start': 'شروع اسکن',
+    'scan.tileTemp': 'فایل‌های موقتی (Cache)',
+    'scan.tileLeft': 'نصاب‌ها و باقی‌مونده‌ها',
+    'scan.tileDup': 'تکراری‌ها',
+    'scan.tileHint': 'بعد از اسکن، حجم هرکدام اینجا زنده معلوم می‌شود',
     'scan.statusError': 'اسکن ناموفق بود',
     'scan.rescan': 'اسکن دوباره',
     'badge.safe': 'امن',
@@ -147,6 +156,14 @@ const STR = {
     'theme.toLight': 'Switch to light theme',
     'scan.statusScanning': 'Safe scan in progress…',
     'scan.statusReady': 'Scan complete',
+    'scan.statusWaiting': 'Ready to scan',
+    'scan.promptTitle': 'Scan first',
+    'scan.promptDesc': 'Nothing is selected yet. Start the scan so the app can see what actually needs doing; then you choose.',
+    'scan.start': 'Start scan',
+    'scan.tileTemp': 'Temporary files (Cache)',
+    'scan.tileLeft': 'Installers & leftovers',
+    'scan.tileDup': 'Duplicates',
+    'scan.tileHint': 'After the scan, each size appears here live',
     'scan.statusError': 'Scan failed',
     'scan.rescan': 'Rescan',
     'badge.safe': 'Safe',
@@ -226,7 +243,7 @@ const STR = {
 
 /* -------------------------------- State ----------------------------------- */
 const state = {
-  lang: 'fa',
+  lang: 'en',
   theme: 'light',
   view: 'smart',
   report: null,
@@ -240,6 +257,7 @@ const state = {
   previewSeq: 0,
   previewTimer: null,
   scanning: false,
+  hasScanned: false,
   dupScanning: false,
   executing: false,
   scanError: null,
@@ -495,6 +513,7 @@ function applyTheme(persist) {
     }
   }
   applyThemeLabel();
+  orbPaletteCache = null;
   if (orb) drawOrbFrame(performance.now());
 }
 
@@ -521,6 +540,8 @@ function setLang(lang) {
       if (state.expanded) schedulePreview();
     });
   } else {
+    renderCards();
+    updateTotalsUI();
     updateScanStatus();
   }
 }
@@ -628,7 +649,7 @@ function allUiGroups() {
         const n = c.appName || bi(c.title);
         if (!names.includes(n)) names.push(n);
       }
-      g.title = { fa: 'پاک کردن کش مرورگرها', en: 'Clean browser caches' };
+      g.title = { fa: 'پاک کردن فایل‌های موقتی مرورگرها (Cache)', en: 'Clean browser caches' };
       g.subtitle = {
         fa: `${names.join(' و ')} — اطلاعات شخصی و پسوردها دست نمی‌خورد`,
         en: `${names.join(', ')} — personal data and passwords are untouched`,
@@ -689,12 +710,10 @@ function adoptReport(report, { reset = false } = {}) {
   } else {
     state.selected = new Set([...state.selected].filter((id) => valid.has(id)));
   }
-  for (const c of report.candidates) {
-    if (!state.knownIds.has(c.id) && c.selectedByDefault && isSelectable(c)) {
-      state.selected.add(c.id);
-    }
-  }
+  // v1.0.1: nothing is ever preselected. The user ticks items only after
+  // seeing scan results (selectedByDefault from the backend is ignored).
   state.knownIds = valid;
+  state.hasScanned = true;
   state.preview = null;
   state.scanError = null;
   ensureExpanded();
@@ -823,6 +842,42 @@ function renderSkeleton() {
   updateScanStatus();
 }
 
+function renderScanPrompt() {
+  if (!els.cards) return;
+  const card = el('div', 'empty-card scan-prompt');
+  const head = el('div', 'empty-card-head');
+  const ic = el('span', 'empty-icon scan-prompt-icon');
+  ic.appendChild(svgIcon('sparkles'));
+  head.append(ic, el('div', 'empty-title', t('scan.promptTitle')));
+  const desc = el('div', 'empty-desc', t('scan.promptDesc'));
+  const actions = el('div', 'empty-actions');
+  const start = el('button', 'btn-accent scan-start-btn');
+  start.type = 'button';
+  start.append(svgIcon('refresh', 'btn-ic'), el('span', 'btn-label', t('scan.start')));
+  start.addEventListener('click', () => rescan({ resetSelection: true }));
+  actions.appendChild(start);
+  card.append(head, desc, actions);
+  const radar = el('div', 'scan-radar');
+  radar.append(el('span', 'radar-ring r1'), el('span', 'radar-ring r2'), el('span', 'radar-ring r3'), el('span', 'radar-sweep'), el('span', 'radar-core'));
+  const chips = [
+    ['layers', 'scan.tileTemp', 'chip-a'],
+    ['folder', 'scan.tileLeft', 'chip-b'],
+    ['copy', 'scan.tileDup', 'chip-c'],
+  ];
+  for (const [icon, key, cls] of chips) {
+    const chip = el('div', `radar-chip ${cls}`);
+    const cic = el('span', 'radar-chip-icon');
+    cic.appendChild(svgIcon(icon));
+    chip.append(cic, el('span', '', t(key)));
+    radar.appendChild(chip);
+  }
+  const hint = el('div', 'scan-tiles-hint', t('scan.tileHint'));
+  els.cards.replaceChildren(card, radar, hint);
+  els.lockedSection.replaceChildren();
+  els.notices.replaceChildren();
+  updateScanStatus();
+}
+
 function renderError(e) {
   if (!els.cards) return;
   const card = el('div', 'empty-card');
@@ -854,7 +909,9 @@ function updateScanStatus() {
       ? t('scan.statusScanning')
       : state.scanError
       ? t('scan.statusError')
-      : t('scan.statusReady');
+      : state.hasScanned
+      ? t('scan.statusReady')
+      : t('scan.statusWaiting');
   }
   if (els.rescanBtn) {
     els.rescanBtn.classList.toggle('spinning', state.scanning);
@@ -898,10 +955,19 @@ function buildCheck(checked, indeterminate, label, onChange, disabled) {
   input.indeterminate = !!indeterminate;
   input.disabled = !!disabled;
   if (label) input.setAttribute('aria-label', label);
+  // Stop the click reaching the card head (which expands/collapses and
+  // re-renders, discarding this label before the toggle could register).
+  // Stopping propagation does not cancel the label's default activation,
+  // so the wrapped input still toggles and fires change.
+  check.addEventListener('click', (e) => e.stopPropagation());
   input.addEventListener('click', (e) => e.stopPropagation());
-  input.addEventListener('change', () => onChange(input.checked));
+  input.addEventListener('change', () => {
+    check.classList.toggle('on', input.checked);
+    onChange(input.checked);
+  });
   const box = el('span', 'box');
   check.append(input, box);
+  if (checked) check.classList.add('on');
   return check;
 }
 
@@ -1147,7 +1213,8 @@ function renderCards() {
   if (!box) return;
   state.cardEls = new Map();
   if (!state.report) {
-    renderSkeleton();
+    if (state.scanning) renderSkeleton();
+    else renderScanPrompt();
     return;
   }
   const frag = document.createDocumentFragment();
@@ -1259,7 +1326,15 @@ function renderLocked() {
 
 /* ------------------------------- Disk / totals ----------------------------- */
 function updateTotalsUI() {
-  if (!state.report) return;
+  if (!state.report) {
+    setOdometer(els.orbNumber, '0.0');
+    if (els.orbUnit) els.orbUnit.textContent = 'GB';
+    if (els.cleanAllLabel) {
+      els.cleanAllLabel.textContent = t('footer.cleanAll', { size: ltrIso(fmtBytes(0)) });
+    }
+    updateActionAvailability();
+    return;
+  }
   const sum = selectedSummary();
   const [num, unit] = splitBytes(sum.bytes);
   setOdometer(els.orbNumber, num);
@@ -1773,7 +1848,11 @@ function openEmptyTrashModal() {
 }
 
 /* ------------------------------ Orb canvas -------------------------------- */
-const orbPalette = {};
+let orbPaletteCache = null;
+function cachedOrbPalette() {
+  if (!orbPaletteCache) orbPaletteCache = readOrbPalette();
+  return orbPaletteCache;
+}
 
 function readOrbPalette() {
   const cs = getComputedStyle(document.documentElement);
@@ -1812,7 +1891,7 @@ function seedOrbStars() {
       size: 0.45 + rand() * 1.55,
       baseAlpha: 0.28 + rand() * 0.62,
       phase: rand() * Math.PI * 2,
-      speed: 0.004 + rand() * 0.01,
+      speed: 0.05 + rand() * 0.11,
       big: rand() > 0.93,
     });
   }
@@ -1826,13 +1905,25 @@ function setupOrb() {
   orb = { canvas, ctx, size: 400, stars: [], raf: 0, start: performance.now() };
   seedOrbStars();
   scheduleOrbResize();
-  if (!state.reducedMotion) {
-    const loop = (now) => {
-      if (!document.hidden) drawOrbFrame(now);
-      orb.raf = requestAnimationFrame(loop);
-    };
-    orb.raf = requestAnimationFrame(loop);
+  startOrbLoop();
+}
+
+function startOrbLoop() {
+  if (!orb || orb.raf) return;
+  if (state.reducedMotion) {
+    drawOrbFrame(performance.now());
+    return;
   }
+  const loop = (now) => {
+    if (!document.hidden) drawOrbFrame(now);
+    orb.raf = requestAnimationFrame(loop);
+  };
+  orb.raf = requestAnimationFrame(loop);
+}
+
+function stopOrbLoop() {
+  if (orb && orb.raf) cancelAnimationFrame(orb.raf);
+  if (orb) orb.raf = 0;
 }
 
 let orbResizeTimer = null;
@@ -1859,9 +1950,9 @@ function drawOrbFrame(now) {
   const s = orb.size;
   const cx = s / 2;
   const cy = s / 2;
-  const R = s * 0.295;
+  const R = s * 0.33;
   const t = (now - orb.start) / 1000;
-  const palette = readOrbPalette();
+  const palette = cachedOrbPalette();
 
   ctx.clearRect(0, 0, s, s);
 
@@ -1882,8 +1973,10 @@ function drawOrbFrame(now) {
   ctx.fill();
 
   // Back rings (behind sphere).
-  drawRing(ctx, cx, cy, s, palette, -0.36, 0.34, 0.42, -2.35, 0.55, 0.45, false);
-  drawRing(ctx, cx, cy, s, palette, -0.42, 0.26, 0.47, 0.4, 2.6, 0.3, false);
+  drawRing(ctx, cx, cy, s, palette, -0.36 + Math.sin(t * 0.11) * 0.05, 0.34, 0.42, -2.35 + t * 0.16, 0.55 + t * 0.16, 0.45, false);
+  drawRing(ctx, cx, cy, s, palette, -0.42 + Math.cos(t * 0.09) * 0.04, 0.26, 0.47, 0.4 - t * 0.11, 2.6 - t * 0.11, 0.3, false);
+
+  drawSatellites(ctx, cx, cy, s, t, palette, false);
 
   // Sphere.
   ctx.save();
@@ -1909,11 +2002,11 @@ function drawOrbFrame(now) {
 
   // Stars inside sphere.
   for (const star of orb.stars) {
-    const a = star.angle + t * star.speed * 0.55;
+    const a = star.angle + t * star.speed; // visible rotation, differential by radius feel
     const rr = star.radius * R * 0.94;
     const sx = cx + Math.cos(a) * rr;
     const sy = cy + Math.sin(a) * rr;
-    const twinkle = 0.72 + 0.28 * Math.sin(t * (0.9 + star.speed * 40) + star.phase);
+    const twinkle = 0.72 + 0.28 * Math.sin(t * (0.9 + star.speed * 6) + star.phase);
     const alpha = clamp(star.baseAlpha * twinkle, 0, 1);
     const size = star.big ? star.size * 1.35 : star.size;
     ctx.beginPath();
@@ -1934,7 +2027,9 @@ function drawOrbFrame(now) {
   // Specular highlight crescent top-left.
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  const spec = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.42, 0, cx - R * 0.38, cy - R * 0.42, R * 0.8);
+  const hx = cx - R * 0.38 + Math.sin(t * 0.35) * R * 0.05;
+  const hy = cy - R * 0.42 + Math.cos(t * 0.28) * R * 0.04;
+  const spec = ctx.createRadialGradient(hx, hy, 0, hx, hy, R * 0.8);
   spec.addColorStop(0, 'rgba(255,255,255,0.55)');
   spec.addColorStop(0.5, 'rgba(255,255,255,0.12)');
   spec.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1954,13 +2049,13 @@ function drawOrbFrame(now) {
   ctx.restore();
 
   // Front ring arcs (in front of sphere).
-  drawRing(ctx, cx, cy, s, palette, -0.36, 0.34, 0.42, 0.62, 2.5, 0.98, true);
-  drawRing(ctx, cx, cy, s, palette, -0.42, 0.26, 0.47, -2.0, -0.35, 0.75, true);
+  drawRing(ctx, cx, cy, s, palette, -0.36 + Math.sin(t * 0.11) * 0.05, 0.34, 0.42, 0.62 + t * 0.16, 2.5 + t * 0.16, 0.98, true);
+  drawRing(ctx, cx, cy, s, palette, -0.42 + Math.cos(t * 0.09) * 0.04, 0.26, 0.47, -2.0 - t * 0.11, -0.35 - t * 0.11, 0.75, true);
 
   // Bright diagonal crescent ring segment (signature look).
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(-0.62);
+  ctx.rotate(-0.62 + Math.sin(t * 0.13) * 0.07);
   ctx.globalAlpha = 0.85;
   ctx.strokeStyle = palette.ring;
   ctx.lineWidth = Math.max(2.2, s * 0.011);
@@ -1970,10 +2065,12 @@ function drawOrbFrame(now) {
   ctx.stroke();
   ctx.restore();
 
+  drawSatellites(ctx, cx, cy, s, t, palette, true);
+
   // Small sparkles around the ring.
   const sparkleAngles = [-0.7, 0.35, 2.2];
   for (let i = 0; i < sparkleAngles.length; i++) {
-    const ang = sparkleAngles[i] + t * 0.015 * (i % 2 ? -1 : 1);
+    const ang = sparkleAngles[i] + t * 0.14 * (i % 2 ? -1 : 1);
     const rr = s * 0.435;
     const sx = cx + Math.cos(ang) * rr;
     const sy = cy + Math.sin(ang) * rr * 0.72;
@@ -1989,6 +2086,46 @@ function drawOrbFrame(now) {
     ctx.moveTo(sx, sy - arm);
     ctx.lineTo(sx, sy + arm);
     ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// Three glossy satellite orbs orbiting on tilted ellipses, like jacobism.loc.cc:
+// larger/brighter in front, smaller/dimmer behind the sphere.
+function drawSatellites(ctx, cx, cy, s, t, palette, front) {
+  const sats = [
+    { speed: 0.42, phase: 0.4, rx: 0.435, squash: 0.36, rot: -0.36, size: 0.052 },
+    { speed: -0.31, phase: 2.5, rx: 0.465, squash: 0.27, rot: -0.42, size: 0.04 },
+    { speed: 0.55, phase: 4.4, rx: 0.405, squash: 0.44, rot: -0.3, size: 0.032 },
+  ];
+  for (const sat of sats) {
+    const a = sat.phase + t * sat.speed;
+    const depth = Math.sin(a); // >0 front, <0 behind
+    if (front !== depth > 0) continue;
+    const lx = Math.cos(a) * s * sat.rx;
+    const ly = Math.sin(a) * s * sat.rx * sat.squash;
+    const cosr = Math.cos(sat.rot), sinr = Math.sin(sat.rot);
+    const x = cx + lx * cosr - ly * sinr;
+    const y = cy + lx * sinr + ly * cosr;
+    const scale = 0.72 + 0.45 * ((depth + 1) / 2);
+    const r = s * sat.size * scale;
+    ctx.save();
+    ctx.globalAlpha = front ? 0.95 : 0.55;
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r * 1.2);
+    g.addColorStop(0, palette.s1);
+    g.addColorStop(0.45, palette.s2);
+    g.addColorStop(1, palette.s3);
+    ctx.fillStyle = g;
+    ctx.shadowColor = 'rgba(70, 150, 240, 0.45)';
+    ctx.shadowBlur = r * 0.9;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.34, y - r * 0.42, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -2053,7 +2190,16 @@ function bindEvents() {
   try {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     state.reducedMotion = mq.matches;
-    if (mq.addEventListener) mq.addEventListener('change', (ev) => (state.reducedMotion = ev.matches));
+    if (mq.addEventListener)
+      mq.addEventListener('change', (ev) => {
+        state.reducedMotion = ev.matches;
+        if (ev.matches) {
+          stopOrbLoop();
+          if (orb) drawOrbFrame(performance.now());
+        } else {
+          startOrbLoop();
+        }
+      });
   } catch (_) {
     /* ignore */
   }
@@ -2094,7 +2240,7 @@ async function init() {
   };
 
   try {
-    const savedLang = localStorage.getItem('mmac.lang');
+    const savedLang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('mmac.lang');
     if (savedLang === 'en' || savedLang === 'fa') state.lang = savedLang;
   } catch (_) {
     /* ignore */
@@ -2120,7 +2266,10 @@ async function init() {
   applyTheme(false);
   bindEvents();
   setupOrb();
-  renderSkeleton();
+  // First launch: ask for a scan, select nothing, show no results yet.
+  renderScanPrompt();
+  renderCategorySizes();
+  updateTotalsUI();
   updateActionAvailability();
 
   try {
@@ -2128,7 +2277,6 @@ async function init() {
   } catch (_) {
     /* optional */
   }
-  await rescan({ resetSelection: true });
   requestAnimationFrame(() => {
     positionIndicators();
     scheduleOrbResize();

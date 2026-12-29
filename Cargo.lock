@@ -1649,7 +1649,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "m-and-mac"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "mmac-core",
  "tauri",
@@ -1723,7 +1723,7 @@ dependencies = [
 
 [[package]]
 name = "mmac-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "blake3",
  "libc",

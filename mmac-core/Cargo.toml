@@ -1,6 +1,6 @@
 [package]
 name = "mmac-core"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Safety engine for m&mac — transparent, ultra-safe macOS disk cleaner"
 license = "MIT"
