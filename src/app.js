@@ -526,8 +526,44 @@ function setLang(lang) {
 }
 
 function toggleTheme() {
-  state.theme = state.theme === 'light' ? 'dark' : 'light';
-  applyTheme(true);
+  const next = state.theme === 'light' ? 'dark' : 'light';
+  const apply = () => {
+    state.theme = next;
+    applyTheme(true);
+  };
+  // Radial reveal from the toggle center via the View Transitions API;
+  // falls back to the normal CSS cross-fade when unavailable.
+  if (!state.reducedMotion && typeof document.startViewTransition === 'function' && els.themeToggle) {
+    try {
+      const rect = els.themeToggle.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      const vt = document.startViewTransition(apply);
+      vt.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
+            },
+            {
+              duration: 620,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+        })
+        .catch(() => {});
+      return;
+    } catch (_) {
+      apply();
+      return;
+    }
+  }
+  apply();
 }
 
 /* ------------------------- Selection & view helpers ----------------------- */
@@ -716,6 +752,7 @@ function switchView(view) {
     else from = forward ? 'from-right' : 'from-left';
     cards.classList.add('view-enter', from);
   }
+  popActiveIndicators(true);
   requestAnimationFrame(() => {
     positionIndicators();
     if (state.expanded) schedulePreview();
@@ -723,6 +760,33 @@ function switchView(view) {
 }
 
 /* --------------------------- Indicator positioning ------------------------ */
+function popActiveIndicators(animate) {
+  if (!els.rail) return;
+  if (animate && !state.reducedMotion) {
+    const railAct = els.rail.querySelector('.rail-item.active');
+    if (railAct) {
+      railAct.classList.remove('pop');
+      void railAct.offsetWidth;
+      railAct.classList.add('pop');
+      setTimeout(() => railAct.classList.remove('pop'), 540);
+    }
+    const tabAct = els.categoryTabs ? els.categoryTabs.querySelector('.cat-tab.active') : null;
+    if (tabAct) {
+      tabAct.classList.remove('pop');
+      void tabAct.offsetWidth;
+      tabAct.classList.add('pop');
+      setTimeout(() => tabAct.classList.remove('pop'), 460);
+    }
+    [els.railIndicator, els.catThumb].forEach((ind) => {
+      if (!ind) return;
+      ind.classList.remove('moving');
+      void ind.offsetWidth;
+      ind.classList.add('moving');
+      setTimeout(() => ind.classList.remove('moving'), 500);
+    });
+  }
+  requestAnimationFrame(positionIndicators);
+}
 function positionIndicators() {
   if (!els.rail) return;
   const activeRail = els.rail.querySelector('.rail-item.active');
@@ -1464,9 +1528,9 @@ function setBtnDone(btn) {
   if (!btn.classList.contains('primary-action')) {
     const ic = btn.querySelector('.btn-ic');
     if (ic) ic.replaceChildren(svgIcon('check'));
-    const label = btn.querySelector('.btn-label');
-    if (label) label.textContent = t('card.done');
   }
+  const label = btn.querySelector('.btn-label');
+  if (label) label.textContent = t('card.done');
 }
 
 function resetBtnState(btn) {
