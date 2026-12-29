@@ -120,7 +120,7 @@ npx tauri build --target aarch64-apple-darwin
 ```
 
 خروجی در `target/aarch64-apple-darwin/release/bundle/dmg/` ساخته می‌شود. گردش‌کار
-`.github/workflows/release.yml` همین مراحل را روی `macos-14` اجرا می‌کند، تست‌ها را اجرا
+`.github/workflows/release.yml` همین مراحل را روی `macos-15` اجرا می‌کند، تست‌ها را اجرا
 می‌کند و `.dmg` را به Release با تگ `v*` (مثلاً `v1.0.0`) پیوست می‌کند.
 
 ### ساختار پروژه
@@ -245,7 +245,7 @@ npx tauri build --target aarch64-apple-darwin
 ```
 
 The bundle is written to `target/aarch64-apple-darwin/release/bundle/dmg/`. The
-`.github/workflows/release.yml` workflow runs these steps on `macos-14`, runs the unit tests,
+`.github/workflows/release.yml` workflow runs these steps on `macos-15`, runs the unit tests,
 and attaches the `.dmg` to a GitHub Release for any `v*` tag (e.g. `v1.0.0`).
 
 ### Project layout
