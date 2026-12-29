@@ -48,7 +48,7 @@
   به‌صورت فقط‌خواندنی از `tmutil listlocalsnapshots /`.
 - **ژورنال بازیابی:** هر مورد منتقل‌شده با مسیر اصلی و مسیر Trash در
   `~/Library/Application Support/m-and-mac/journal.json` ثبت می‌شود.
-- **دو زبانه و آفلاین:** `FA | EN` (پیش‌فرض فارسی و RTL)، تم روشن و تیره، بدون هیچ CDN یا
+- **دو زبانه و آفلاین:** `FA | EN` (پیش‌فرض انگلیسی LTR؛ با دکمهٔ FA فارسی RTL می‌شود؛ پارامتر `?lang=fa` یا `?lang=en` هم پشتیبانی می‌شود)، تم روشن و تیره، بدون هیچ CDN یا
   تله‌متری؛ تمام منابع (از جمله قلم رابط کاربری) داخل برنامه جای گرفته‌اند.
 
 ### تضمین‌های ایمنی
@@ -83,17 +83,17 @@
 
 1. از بخش [Releases](../../releases) فایل `.dmg` مربوط به Apple Silicon را دانلود کنید.
 2. فایل `.dmg` را باز کنید و **m&mac** را به پوشهٔ **Applications** بکشید.
-3. روی آیکون برنامه در **Applications** راست‌کلیک کنید و **Open** را بزنید.
-4. اگر هشدار امنیتی آمد، دوباره **Open** را تأیید کنید. اگر دکمه‌ای نبود، به **System Settings → Privacy & Security** بروید و **Open Anyway** را بزنید؛ برنامه پس از اولین تلاش برای باز شدن، آنجا نمایش داده می‌شود و نیازی به دستور ترمینال نیست.
+3. اول این دو راه را امتحان کنید: روی آیکون **m&mac** در Applications **راست‌کلیک (یا Control-کلیک) → Open** را بزنید و در پنجرهٔ هشدار دوباره **Open** را تأیید کنید؛ یا به **System Settings → Privacy & Security** بروید و روی **Open Anyway** کلیک کنید.
+4. اگر macOS پیام **«m&mac is damaged and can't be opened»** را نشان داد (دکمهٔ **Open Anyway** ظاهر نمی‌شود؛ این حالت روی Apple Silicon یا وقتی فایل با دانلود منیجر دانلود شده شایع است)، در Terminal این دستور را **فقط برای همین برنامه** اجرا کنید:
+
+   ```bash
+   xattr -cr '/Applications/m&mac.app' && open '/Applications/m&mac.app'
+   ```
+
+   این دستور فقط تگ قرنطینه را از خود `m&mac.app` برمی‌دارد تا مسیر عادی اولین اجرا باز شود؛ آن را روی برنامه‌های دیگر اجرا نکنید.
 
 > **مهم — Gatekeeper (نسخهٔ بدون امضای تجاری):**
-> این نسخه با Developer ID امضا و notarize نشده است. در اولین اجرا macOS ممکن است پیام
-> هشدار نمایش دهد. روی آیکون **m&mac** در Applications **راست‌کلیک (یا Control-کلیک) →
-> Open** را بزنید و در پنجرهٔ هشدار **Open Anyway** را انتخاب کنید؛ یا به
-> **System Settings → Privacy & Security** بروید و روی **Open Anyway** کلیک کنید.
-> لطفاً برای دور زدن Gatekeeper از `xattr` استفاده نکنید؛ پرچم قرنطینه را دست‌نخورده
-> بگذارید. برای انتشار عمومی آینده، امضا با Developer ID + Hardened Runtime + notarization
-> توصیه می‌شود.
+> `"signingIdentity": "-"` در این بیلد فقط امضای **ad-hoc** (محلی) است؛ این نسخه با **Developer ID** اپل امضا نشده و **notarize** هم نشده است. بنابراین macOS در اولین اجرا ممکن است هشدار امنیتی نشان دهد، یا اگر تگ قرنطینهٔ دانلود روی فایل مانده باشد پیام `is damaged` بدهد و دکمهٔ **Open Anyway** ظاهر نشود؛ در آن صورت راه‌حل همان مرحلهٔ ۴ است. برای انتشار عمومی آینده، امضا با Developer ID + Hardened Runtime + notarization توصیه می‌شود.
 
 ### یادداشت‌های macOS و دسترسی‌ها
 
@@ -175,7 +175,7 @@ scripts/make_icon.py  تولید آیکون‌های PNG/ICNS/ICO به‌صور�
   summary from `tmutil listlocalsnapshots /`.
 - **Recovery journal:** every moved item is recorded (original path → Trash path) in
   `~/Library/Application Support/m-and-mac/journal.json`.
-- **Bilingual & offline:** `FA | EN` (Persian RTL by default), light and dark themes, zero
+- **Bilingual & offline:** `FA | EN` (English LTR by default; the FA button switches to Persian RTL; `?lang=fa` / `?lang=en` URL parameter supported), light and dark themes, zero
   CDN, zero telemetry. All assets, including the UI typeface, are embedded in the app.
 
 ### Safety guarantees
@@ -211,16 +211,17 @@ scripts/make_icon.py  تولید آیکون‌های PNG/ICNS/ICO به‌صور�
 
 1. Download the Apple Silicon `.dmg` from [Releases](../../releases).
 2. Open the `.dmg` and drag **m&mac** into **Applications**.
-3. Right-click the app icon in **Applications** and choose **Open**.
-4. If a security warning appears, confirm **Open** again. If there is no button, go to **System Settings → Privacy & Security** and click **Open Anyway**; the app appears there after the first launch attempt, and no Terminal command is needed.
+3. First try these: right-click (or Control-click) **m&mac** in Applications → **Open** and confirm **Open** in the warning dialog; or go to **System Settings → Privacy & Security** and click **Open Anyway**.
+4. If macOS shows **“m&mac is damaged and can't be opened”** (no **Open Anyway** button appears; this is common on Apple Silicon or when the file was downloaded with a download manager), run this command in Terminal **only for this app**:
+
+   ```bash
+   xattr -cr '/Applications/m&mac.app' && open '/Applications/m&mac.app'
+   ```
+
+   It removes the quarantine attribute from `m&mac.app` only so the normal first-launch flow can proceed; do not run it on other apps.
 
 > **Important — Gatekeeper (unsigned build):**
-> This build is not signed with a Developer ID and is not notarized. On first launch macOS
-> may show a warning. **Right-click (or Control-click) m&mac in Applications → Open**, then
-> click **Open Anyway** in the warning dialog; or go to **System Settings → Privacy &
-> Security → Open Anyway**. Please do not strip the quarantine attribute with `xattr`; leave
-> it intact. For future public distribution, Developer ID signing + Hardened Runtime +
-> notarization is recommended.
+> `"signingIdentity": "-"` in this build is only **ad-hoc** (local) signing; it is not signed with an Apple **Developer ID** and is not **notarized**. On first launch macOS may therefore show a security warning, or show `is damaged` with no **Open Anyway** button when the download quarantine flag is still on the file; in that case use step 4. For future public distribution, Developer ID signing + Hardened Runtime + notarization is recommended.
 
 ### macOS permission notes
 

@@ -73,31 +73,31 @@
           <span class="rail-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
           </span>
-          <span class="rail-label" data-i18n="rail.smart">اسکن هوشمند</span>
+          <span class="rail-label" data-i18n="rail.smart">Smart scan</span>
         </button>
         <button type="button" class="rail-item" data-view="caches">
           <span class="rail-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M4 7.2 12 3l8 4.2-8 4.2z"/><path d="M4 12l8 4.2 8-4.2"/><path d="M4 16.8 12 21l8-4.2"/></svg>
           </span>
-          <span class="rail-label" data-i18n="rail.caches">فایل‌های موقتی (Cache)</span>
+          <span class="rail-label" data-i18n="rail.caches">Caches</span>
         </button>
         <button type="button" class="rail-item" data-view="leftovers">
           <span class="rail-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l2 2.1h6.8a2 2 0 0 1 2 2v7.9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
           </span>
-          <span class="rail-label" data-i18n="rail.leftovers">باقی‌مونده‌ها</span>
+          <span class="rail-label" data-i18n="rail.leftovers">Leftovers</span>
         </button>
         <button type="button" class="rail-item" data-view="duplicates">
           <span class="rail-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V5.7a1.2 1.2 0 0 0-1.2-1.2H5.7a1.2 1.2 0 0 0-1.2 1.2v8.6a1.2 1.2 0 0 0 1.2 1.2H8.5"/></svg>
           </span>
-          <span class="rail-label" data-i18n="rail.duplicates">تکراری‌ها</span>
+          <span class="rail-label" data-i18n="rail.duplicates">Duplicates</span>
         </button>
         <button type="button" class="rail-item" data-view="protected">
           <span class="rail-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 3.2 19.5 6v6c0 4.6-3.2 7.6-7.5 8.8C7.7 19.6 4.5 16.6 4.5 12V6z"/><path d="M9 12.2l2.2 2.2 4-4.4"/></svg>
           </span>
-          <span class="rail-label" data-i18n="rail.protected">محافظت‌شده</span>
+          <span class="rail-label" data-i18n="rail.protected">Protected</span>
         </button>
       </nav>
 
@@ -106,21 +106,21 @@
           <div class="category-tabs" id="categoryTabs" role="tablist">
             <span class="cat-thumb" id="catThumb" aria-hidden="true"></span>
             <button type="button" class="cat-tab active" data-tab="caches" role="tab" aria-selected="true">
-              <span class="cat-name" data-i18n="tab.caches">فایل‌های موقتی (Cache)</span>
+              <span class="cat-name" data-i18n="tab.caches">Caches</span>
               <span class="cat-size odometer" id="catCachesSize">0.0 GB</span>
             </button>
             <button type="button" class="cat-tab" data-tab="leftovers" role="tab" aria-selected="false">
-              <span class="cat-name" data-i18n="tab.leftovers">نصاب‌ها و باقی‌مونده‌ها</span>
+              <span class="cat-name" data-i18n="tab.leftovers">Installers &amp; leftovers</span>
               <span class="cat-size odometer" id="catLeftoversSize">0.0 GB</span>
             </button>
             <button type="button" class="cat-tab" data-tab="duplicates" role="tab" aria-selected="false">
-              <span class="cat-name" data-i18n="tab.duplicates">تکراری‌ها</span>
+              <span class="cat-name" data-i18n="tab.duplicates">Duplicates</span>
               <span class="cat-size odometer" id="catDuplicatesSize">0.0 GB</span>
             </button>
           </div>
           <div class="scan-status" id="scanStatus">
             <span class="scan-dot" aria-hidden="true"></span>
-            <span id="scanStatusText" data-i18n="scan.statusScanning">در حال اسکن ایمن…</span>
+            <span id="scanStatusText" data-i18n="scan.statusScanning">Ready to scan</span>
             <button type="button" class="icon-btn" id="rescanBtn" aria-label="Rescan" data-i18n-aria="scan.rescan">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 0-2.3 5.7"/><path d="M20 5v5h-5"/></svg>
             </button>
@@ -144,13 +144,13 @@
                   <span class="odometer orb-odometer" id="orbNumber">0.0</span>
                   <span class="orb-unit" id="orbUnit">GB</span>
                 </div>
-                <div class="orb-caption" data-i18n="orb.caption">فضای آزادشدنی امن</div>
+                <div class="orb-caption" data-i18n="orb.caption">Safe reclaimable space</div>
               </div>
             </div>
             <div class="disk-info">
               <div class="disk-line">
                 <span id="diskFree">—</span>
-                <span data-i18n="disk.freeOf">آزاد از</span>
+                <span data-i18n="disk.freeOf">free of</span>
                 <span id="diskTotal">—</span>
               </div>
               <div class="disk-bar"><span class="disk-fill" id="diskFill"></span></div>
@@ -170,13 +170,13 @@
         <span class="btn-ic btn-ic-done" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.3"/></svg>
         </span>
-        <span class="btn-label" id="cleanAllLabel">پاک‌سازی با یک کلیک (0.0 GB)</span>
+        <span class="btn-label" id="cleanAllLabel">One-click clean (0.0 GB)</span>
       </button>
       <button type="button" class="ghost-btn trash-btn" id="emptyTrashBtn">
         <span class="btn-ic" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.2 7V4.2h5.6V7"/><path d="M6.8 7l.9 12.8h8.6L17.2 7"/></svg>
         </span>
-        <span data-i18n="footer.emptyTrash">خالی‌کردن Trash…</span>
+        <span data-i18n="footer.emptyTrash">Empty Trash…</span>
       </button>
     </footer>
   </div>
