@@ -1,6 +1,6 @@
 [package]
 name = "m-and-mac"
-version = "1.0.1"
+version = "1.0.2"
 description = "m&mac — transparent, ultra-safe macOS disk cleaner"
 authors = ["Mori"]
 edition = "2021"

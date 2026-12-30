@@ -1,7 +1,7 @@
 {
   "name": "m-and-mac",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "m&mac — a clean, transparent, ultra-safe macOS disk cleaner (Tauri v2 + Rust)",
   "type": "module",
   "scripts": {

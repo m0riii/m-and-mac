@@ -2739,3 +2739,39 @@ html[dir="rtl"] .modal-path {
 .radar-chip.chip-b { bottom: 34px; inset-inline-start: 6%; animation-delay: 1.3s; }
 .radar-chip.chip-c { top: 44%; inset-inline-end: 7%; animation-delay: 2.2s; }
 @media (prefers-reduced-motion: reduce) { .radar-ring,.radar-sweep,.radar-core,.radar-chip { animation: none; } }
+
+/* ---- v1.0.2: layout reserve, jelly check, smart panel, small items ---- */
+.workspace { min-height: 0; overflow: hidden; }
+.cards-column { padding-bottom: 30px; scroll-padding-bottom: 30px; overflow-x: hidden; }
+.bottom-bar { background: var(--shell-bg); }
+.card-explain { margin-top: 5px; font-size: 11.8px; line-height: 1.6; color: var(--muted); }
+.check .box { overflow: hidden; }
+.check .box-check { width: 14px; height: 14px; fill: none; stroke: var(--accent-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.3); }
+.check .box-check path { stroke-dasharray: 20; stroke-dashoffset: 20; }
+.check input:checked + .box, .check.on .box { animation: jellyCheck 460ms var(--ease-spring); }
+.check input:checked + .box::after, .check.on .box::after { content: none; }
+.check input:checked + .box .box-check, .check.on .box .box-check { opacity: 1; transform: scale(1); transition: opacity 140ms, transform 380ms var(--ease-spring); }
+.check input:checked + .box .box-check path, .check.on .box .box-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 300ms var(--ease-out); }
+.check.indet .box .box-check { opacity: 0; }
+@keyframes jellyCheck {
+  0% { transform: scale(.72, 1.18); }
+  38% { transform: scale(1.22, .8); }
+  62% { transform: scale(.92, 1.1); }
+  82% { transform: scale(1.06, .96); }
+  100% { transform: scale(1, 1); }
+}
+.smart-panel { display: flex; flex-direction: column; gap: 13px; }
+.smart-card { text-align: center; padding: 26px 22px; }
+.smart-card .empty-card-head, .smart-card .empty-actions { justify-content: center; }
+.smart-scan-btn { font-size: 16px; padding: 15px 40px; border-radius: 999px; }
+.smart-review { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.smart-stat { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 18px; padding: 15px; text-align: center; }
+.smart-stat b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+.smart-stat span { font-size: 11.5px; color: var(--muted); }
+.smart-note { font-size: 12.5px; color: var(--muted); text-align: center; }
+.smart-approve-btn { align-self: center; padding: 14px 34px; border-radius: 999px; font-size: 15px; }
+.small-toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 14px 18px; border-radius: 18px; border: 1.5px dashed var(--glass-border); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color 240ms, color 240ms, transform 320ms var(--ease-spring); }
+.small-toggle:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .check input:checked + .box, .check.on .box { animation: none; }
+}

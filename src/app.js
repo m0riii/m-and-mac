@@ -136,6 +136,22 @@ const STR = {
     'toast.scanFailed': 'اسکن ناموفق بود',
     'toast.emptyTrashFailed': 'خالی‌کردن Trash ناموفق بود',
     'toast.diskFailed': 'به‌روزرسانی اطلاعات دیسک ناموفق بود',
+    'smart.title': 'اسکن هوشمند',
+    'smart.desc': 'یک دکمه برای اسکن. فقط فایل‌های موقتی امن بالای ۱۰ مگابایت برای تأیید شما آماده می‌شوند؛ باقی‌مونده‌ها و تکراری‌ها هرگز خودکار انتخاب نمی‌شوند و برای تیک دستی به بخش‌های خودشان بروید.',
+    'smart.start': 'شروع اسکن هوشمند',
+    'smart.again': 'اسکن هوشمند دوباره',
+    'smart.willMove': 'به Trash منتقل می‌شود',
+    'smart.reclaimed': 'فضای آزادشده بعد از خالی‌کردن Trash',
+    'smart.approve': 'تأیید و انتقال امن‌ها به Trash ({size})',
+    'smart.none': 'فایل موقتی امن بالای ۱۰ مگابایت پیدا نشد.',
+    'smart.reviewNote': '{count} مورد نیازمند بررسی دستی است و خودکار انتخاب نشده است.',
+    'small.title': '{count} مورد کوچک زیر ۱۰ مگابایت — جمع‌شده',
+    'small.show': 'نمایش',
+    'small.hide': 'پنهان‌کردن',
+    'explain.cacheSafe': 'چرا؟ فایل موقتی مرورگر است و دوباره ساخته می‌شود. اگر حذف شود، اجرای بعدی مرورگر شاید کمی کندتر باشد؛ پسورد و اطلاعات شخصی دست نمی‌خورد.',
+    'explain.cacheReview': 'چرا؟ فایل موقتی احتمالی است ولی نیازمند بررسی است. اگر حذف شود، برنامه آن را دوباره می‌سازد و شاید اجرای بعدی کمی کندتر شود.',
+    'explain.leftover': 'چرا؟ برنامهٔ متناظرش پیدا نشد و احتمالاً باقی‌مانده است. ممکن است هنوز تنظیمات یا داده داشته باشد، پس قبل از حذف بررسی کنید.',
+    'explain.duplicate': 'چرا؟ نسخهٔ یکسانِ تأییدشده با مقایسهٔ بایت‌به‌بایت است. یک نسخه همیشه نگه داشته می‌شود؛ فقط نسخه‌های اضافه به Trash می‌روند.',
   },
   en: {
     'rail.smart': 'Smart scan',
@@ -238,6 +254,22 @@ const STR = {
     'toast.scanFailed': 'Scan failed',
     'toast.emptyTrashFailed': 'Empty Trash failed',
     'toast.diskFailed': 'Could not refresh disk info',
+    'smart.title': 'Smart Scan',
+    'smart.desc': 'One button to scan. Only safe temporary files over 10 MB are prepared for your approval; leftovers and duplicates are never auto-selected — use their sections to tick manually.',
+    'smart.start': 'Start Smart Scan',
+    'smart.again': 'Smart Scan again',
+    'smart.willMove': 'Will move to Trash',
+    'smart.reclaimed': 'Space reclaimed after Empty Trash',
+    'smart.approve': 'Approve & move safe items to Trash ({size})',
+    'smart.none': 'No safe temporary files over 10 MB were found.',
+    'smart.reviewNote': '{count} item(s) need manual review and were not auto-selected.',
+    'small.title': '{count} small items under 10 MB — collapsed',
+    'small.show': 'Show',
+    'small.hide': 'Hide',
+    'explain.cacheSafe': 'Why? Browser temporary files that get rebuilt. Removing them may make the next browser launch a little slower; passwords and personal data are untouched.',
+    'explain.cacheReview': 'Why? Possible temporary files that need review. The app rebuilds them; the next launch may be a little slower.',
+    'explain.leftover': 'Why? No matching installed app was found, so this is a possible leftover. It may still hold settings or data — review before removing.',
+    'explain.duplicate': 'Why? A byte-for-byte verified identical copy. One copy is always kept; only extra copies move to Trash.',
   },
 };
 
@@ -265,8 +297,10 @@ const state = {
   reducedMotion: false,
   modalOpen: false,
   modalLocked: false,
+  smallExpanded: false,
 };
 
+const SMALL_LIMIT = 10 * 1024 * 1024;
 const VIEW_ORDER = ['smart', 'caches', 'leftovers', 'duplicates', 'protected'];
 
 let els = {};
@@ -605,6 +639,19 @@ function groupBytes(g) {
   return g.candidates.filter(isSelectable).reduce((sum, c) => sum + (c.sizeBytes || 0), 0);
 }
 
+function explanationFor(g) {
+  if (g.category === 'duplicates') return t('explain.duplicate');
+  if (g.category === 'leftovers') return t('explain.leftover');
+  return g.badge === 'safe' ? t('explain.cacheSafe') : t('explain.cacheReview');
+}
+
+function smartSafeCandidates() {
+  if (!state.report) return [];
+  return state.report.candidates.filter(
+    (c) => isSelectable(c) && c.category === 'caches' && c.badge === 'safe' && (c.sizeBytes || 0) >= SMALL_LIMIT
+  );
+}
+
 function selectedSummary() {
   const ids = [];
   let bytes = 0;
@@ -687,7 +734,7 @@ function groupsForView(view) {
 }
 
 function ensureExpanded() {
-  if (state.view === 'protected') return;
+  if (state.view === 'protected' || state.view === 'smart') { state.expanded = null; return; }
   const gs = groupsForView(state.view);
   if (!gs.length) {
     state.expanded = null;
@@ -736,10 +783,32 @@ function toggleGroup(g, checked) {
   afterSelectionChange();
 }
 
+function syncSelectionUI() {
+  document.querySelectorAll('.check[data-candidate]').forEach((check) => {
+    const on = state.selected.has(check.dataset.candidate);
+    check.classList.toggle('on', on);
+    const input = check.querySelector('input');
+    if (input) input.checked = on;
+  });
+  const groups = new Map(allUiGroups().map((g) => [g.key, g]));
+  document.querySelectorAll('.check[data-group-check]').forEach((check) => {
+    const g = groups.get(check.dataset.groupCheck);
+    if (!g) return;
+    const selectable = g.candidates.filter(isSelectable);
+    const n = selectable.filter((c) => state.selected.has(c.id)).length;
+    const all = selectable.length > 0 && n === selectable.length;
+    check.classList.toggle('on', all);
+    check.classList.toggle('indet', n > 0 && !all);
+    const input = check.querySelector('input');
+    if (input) { input.checked = all; input.indeterminate = n > 0 && !all; }
+  });
+}
+
 function afterSelectionChange() {
   state.preview = null;
-  renderCards();
-  renderLocked();
+  // Update in place only: re-rendering the whole list replayed entrance
+  // animations and made the picture jump on every tick.
+  syncSelectionUI();
   updateTotalsUI();
   schedulePreview();
 }
@@ -750,8 +819,12 @@ function switchView(view) {
   const nextIdx = VIEW_ORDER.indexOf(view);
   const forward = nextIdx >= prevIdx;
   state.view = view;
+  state.smallExpanded = false;
   if (view === 'protected') {
     state.lockedExpanded = true;
+  } else if (view === 'smart') {
+    state.lockedExpanded = false;
+    state.expanded = null;
   } else {
     state.lockedExpanded = false;
     const gs = groupsForView(view);
@@ -966,6 +1039,7 @@ function buildCheck(checked, indeterminate, label, onChange, disabled) {
     onChange(input.checked);
   });
   const box = el('span', 'box');
+  box.appendChild(svgIcon('check', 'box-check'));
   check.append(input, box);
   if (checked) check.classList.add('on');
   return check;
@@ -986,6 +1060,7 @@ function buildMemberRow(c, g) {
     const check = buildCheck(state.selected.has(c.id), false, t('card.memberSelect'), (checked) => {
       toggleCandidate(c.id, checked);
     });
+    check.dataset.candidate = c.id;
     row.appendChild(check);
   } else {
     const lockBadge = el('span', 'member-note');
@@ -1054,9 +1129,9 @@ function buildGroupCard(g) {
   const allSel = selectable.length > 0 && selectedCount === selectable.length;
   const someSel = selectedCount > 0 && !allSel;
   if (selectable.length > 0) {
-    head.appendChild(
-      buildCheck(allSel, someSel, t('card.groupSelect'), (checked) => toggleGroup(g, checked))
-    );
+    const groupCheck = buildCheck(allSel, someSel, t('card.groupSelect'), (checked) => toggleGroup(g, checked));
+    groupCheck.dataset.groupCheck = g.key;
+    head.appendChild(groupCheck);
   }
 
   const main = el('div', 'card-head-main');
@@ -1066,6 +1141,7 @@ function buildGroupCard(g) {
   titleRow.appendChild(el('span', 'card-size', fmtBytes(groupBytes(g))));
   main.appendChild(titleRow);
   main.appendChild(el('div', 'card-sub', bi(g.subtitle)));
+  main.appendChild(el('div', 'card-explain', explanationFor(g)));
   head.appendChild(main);
 
   const chevWrap = el('span', 'chev-wrap');
@@ -1208,6 +1284,59 @@ function buildDuplicatesPanel() {
   return card;
 }
 
+function buildSmartPanel() {
+  const wrap = el('div', 'smart-panel');
+  const card = el('div', 'empty-card smart-card');
+  const head = el('div', 'empty-card-head');
+  const ic = el('span', 'empty-icon scan-prompt-icon');
+  ic.appendChild(svgIcon('sparkles'));
+  head.append(ic, el('div', 'empty-title', t('smart.title')));
+  card.append(head, el('div', 'empty-desc', t('smart.desc')));
+  const actions = el('div', 'empty-actions');
+  const start = el('button', 'btn-accent scan-start-btn smart-scan-btn');
+  start.type = 'button';
+  start.append(svgIcon('refresh', 'btn-ic'), el('span', 'btn-label', t(state.hasScanned ? 'smart.again' : 'smart.start')));
+  start.addEventListener('click', () => rescan({ resetSelection: true }));
+  actions.appendChild(start);
+  card.appendChild(actions);
+  wrap.appendChild(card);
+
+  if (state.report) {
+    const safe = smartSafeCandidates();
+    const bytes = safe.reduce((sum, c) => sum + (c.sizeBytes || 0), 0);
+    const reviewCount = state.report.candidates.filter(
+      (c) => isSelectable(c) && c.category !== 'caches'
+    ).length;
+    const review = el('div', 'smart-review');
+    const statA = el('div', 'smart-stat');
+    statA.append(el('b', '', fmtBytes(bytes)), el('span', '', t('smart.willMove')));
+    const statB = el('div', 'smart-stat');
+    statB.append(el('b', '', fmtBytes(0)), el('span', '', t('smart.reclaimed')));
+    review.append(statA, statB);
+    wrap.appendChild(review);
+    if (!safe.length) wrap.appendChild(buildEmptyNote('smart.none'));
+    if (reviewCount) {
+      wrap.appendChild(el('div', 'smart-note', t('smart.reviewNote', { count: reviewCount })));
+    }
+    const approve = el('button', 'btn-accent smart-approve-btn');
+    approve.type = 'button';
+    approve.disabled = !safe.length || state.executing;
+    approve.append(
+      svgIcon('check', 'btn-ic'),
+      el('span', 'btn-label', t('smart.approve', { size: ltrIso(fmtBytes(bytes)) }))
+    );
+    approve.addEventListener('click', () => {
+      // Approval is explicit: only safe caches are selected here, then the
+      // existing confirmation modal is the final gate before any move.
+      state.selected = new Set(safe.map((c) => c.id));
+      updateTotalsUI();
+      openTrashConfirmModal(safe.map((c) => c.id), approve);
+    });
+    wrap.appendChild(approve);
+  }
+  return wrap;
+}
+
 function renderCards() {
   const box = els.cards;
   if (!box) return;
@@ -1221,6 +1350,13 @@ function renderCards() {
 
   if (state.view === 'protected') {
     // Protected items are rendered in the locked section below.
+    box.replaceChildren(frag);
+    return;
+  }
+
+  if (state.view === 'smart') {
+    // Smart shows one big button + compact review only, never the detail list.
+    frag.appendChild(buildSmartPanel());
     box.replaceChildren(frag);
     return;
   }
@@ -1239,8 +1375,25 @@ function renderCards() {
       frag.appendChild(buildEmptyNote('empty.noCaches'));
     }
   }
-  for (const g of groups) {
-    frag.appendChild(buildGroupCard(g));
+  const big = groups.filter((g) => groupBytes(g) >= SMALL_LIMIT);
+  const small = groups.filter((g) => groupBytes(g) < SMALL_LIMIT);
+  for (const g of big) frag.appendChild(buildGroupCard(g));
+  if (small.length) {
+    const toggle = el('button', 'small-toggle');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', state.smallExpanded ? 'true' : 'false');
+    toggle.append(
+      el('span', '', t('small.title', { count: small.length })),
+      el('span', 'small-toggle-action', t(state.smallExpanded ? 'small.hide' : 'small.show') + (state.smallExpanded ? ' ▴' : ' ▾'))
+    );
+    toggle.addEventListener('click', () => {
+      state.smallExpanded = !state.smallExpanded;
+      renderCards();
+    });
+    frag.appendChild(toggle);
+    if (state.smallExpanded) {
+      for (const g of small) frag.appendChild(buildGroupCard(g));
+    }
   }
   box.replaceChildren(frag);
 }
@@ -1278,7 +1431,7 @@ function buildProtectedItem(c) {
 function renderLocked() {
   const box = els.lockedSection;
   if (!box) return;
-  if (!state.report || (state.view !== 'smart' && state.view !== 'protected')) {
+  if (!state.report || state.view !== 'protected') {
     box.replaceChildren();
     return;
   }
@@ -1881,7 +2034,7 @@ function mulberry32(seed) {
 function seedOrbStars() {
   const rand = mulberry32(20261229);
   const stars = [];
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 340; i++) {
     // Uniform-ish points inside the unit circle.
     const angle = rand() * Math.PI * 2;
     const radius = Math.sqrt(rand()) * 0.95;
@@ -1976,6 +2129,8 @@ function drawOrbFrame(now) {
   drawRing(ctx, cx, cy, s, palette, -0.36 + Math.sin(t * 0.11) * 0.05, 0.34, 0.42, -2.35 + t * 0.16, 0.55 + t * 0.16, 0.45, false);
   drawRing(ctx, cx, cy, s, palette, -0.42 + Math.cos(t * 0.09) * 0.04, 0.26, 0.47, 0.4 - t * 0.11, 2.6 - t * 0.11, 0.3, false);
 
+  drawRing(ctx, cx, cy, s, palette, -0.36, 0.34, 0.385, 0, Math.PI * 2, 0.28, false);
+  drawRing(ctx, cx, cy, s, palette, -0.36, 0.34, 0.455, 0, Math.PI * 2, 0.2, false);
   drawSatellites(ctx, cx, cy, s, t, palette, false);
 
   // Sphere.
@@ -2024,6 +2179,26 @@ function drawOrbFrame(now) {
     }
   }
 
+  // Dotted star texture like jacobism.loc.cc: rotating lat/long dot lattice.
+  ctx.save();
+  for (let lat = -5; lat <= 5; lat++) {
+    const phi = (lat / 6) * Math.PI * 0.5;
+    const ringR = Math.cos(phi) * R * 0.96;
+    const yOff = Math.sin(phi) * R * 0.96;
+    const count = Math.max(8, Math.round(26 * Math.cos(phi)));
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + t * 0.07 + lat * 0.35;
+      const sx = cx + Math.cos(a) * ringR;
+      const sy = cy + yOff + Math.sin(a) * ringR * 0.16;
+      const depth = (Math.sin(a) + 1) / 2;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255,255,255,${(0.14 + depth * 0.5).toFixed(3)})`;
+      ctx.arc(sx, sy, 0.8 + depth * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
   // Specular highlight crescent top-left.
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
@@ -2065,6 +2240,7 @@ function drawOrbFrame(now) {
   ctx.stroke();
   ctx.restore();
 
+  drawRing(ctx, cx, cy, s, palette, -0.36, 0.34, 0.385, 0.15, Math.PI * 0.95, 0.55, true);
   drawSatellites(ctx, cx, cy, s, t, palette, true);
 
   // Small sparkles around the ring.
@@ -2094,9 +2270,9 @@ function drawOrbFrame(now) {
 // larger/brighter in front, smaller/dimmer behind the sphere.
 function drawSatellites(ctx, cx, cy, s, t, palette, front) {
   const sats = [
-    { speed: 0.42, phase: 0.4, rx: 0.435, squash: 0.36, rot: -0.36, size: 0.052 },
-    { speed: -0.31, phase: 2.5, rx: 0.465, squash: 0.27, rot: -0.42, size: 0.04 },
-    { speed: 0.55, phase: 4.4, rx: 0.405, squash: 0.44, rot: -0.3, size: 0.032 },
+    { speed: 0.42, phase: 0.4, rx: 0.435, squash: 0.36, rot: -0.36, size: 0.056, icon: '\u{1F9F9}' },
+    { speed: -0.31, phase: 2.5, rx: 0.465, squash: 0.27, rot: -0.42, size: 0.046, icon: '\u{1FAA3}' },
+    { speed: 0.55, phase: 4.4, rx: 0.405, squash: 0.44, rot: -0.3, size: 0.04, icon: '\u2728' },
   ];
   for (const sat of sats) {
     const a = sat.phase + t * sat.speed;
@@ -2126,6 +2302,11 @@ function drawSatellites(ctx, cx, cy, s, t, palette, front) {
     ctx.beginPath();
     ctx.arc(x - r * 0.34, y - r * 0.42, r * 0.22, 0, Math.PI * 2);
     ctx.fill();
+    // Cleaning icon inside the glossy bubble (broom / bucket / sparkle).
+    ctx.font = `${Math.round(r * 1.15)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sat.icon, x, y + r * 0.06);
     ctx.restore();
   }
 }
